@@ -5,7 +5,7 @@ from pxr import Sdf, Usd, UsdGeom, Vt
 
 MODES = ("linear", "radial", "angular")
 # Fraction of the build time spent sweeping around the axis.
-ANGLE_WEIGHT = 0.68
+ANGLE_WEIGHT = 1.0
 START_ANGLE = np.arctan2(-0.8, 0.6)  # near side, seen from the camera
 
 

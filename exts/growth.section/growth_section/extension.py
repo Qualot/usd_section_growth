@@ -1,5 +1,7 @@
 import omni.ext
 import omni.kit.app
+import omni.kit.actions.core
+import omni.kit.menu.utils as menus
 import omni.timeline
 import omni.ui as ui
 import omni.usd
@@ -62,11 +64,34 @@ class Extension(omni.ext.IExt):
                     ui.Button("Apply", clicked_fn=self.apply)
                     ui.Button("Refresh", clicked_fn=self.refresh)
                 self.status = ui.Label("", word_wrap=True)
-        self.sub = (
-            omni.kit.app.get_app()
-            .get_update_event_stream()
-            .create_subscription_to_pop(self.tick)
-        )
+        self.ext_id = ext_id
+        self.actions = omni.kit.actions.core.get_action_registry()
+        self.actions.register_action(ext_id, "toggle_growth", self.toggle_growth)
+        self.window_items = [
+            menus.MenuItemDescription(
+                name="Growth Section",
+                ticked_fn=lambda: self.window.visible,
+                onclick_action=(ext_id, "toggle_growth"),
+            )
+        ]
+        menus.add_menu_items(self.window_items, "Window")
+        self.window.set_visibility_changed_fn(self.visibility_changed)
+        self.sub = None
+        self.visibility_changed(self.window.visible)
+
+    def toggle_growth(self):
+        self.window.visible = not self.window.visible
+
+    def visibility_changed(self, visible):
+        menus.refresh_menu_items("Window")
+        if not visible:
+            self.stop_preview()
+        elif self.sub is None:
+            self.sub = (
+                omni.kit.app.get_app()
+                .get_update_event_stream()
+                .create_subscription_to_pop(self.tick)
+            )
 
     def open_menu(self, name, button):
         if button != 1:
@@ -217,10 +242,16 @@ class Extension(omni.ext.IExt):
         except Exception as e:
             self.status.text = str(e)
 
-    def on_shutdown(self):
+    def stop_preview(self):
         self.sub = None
         if self.preview:
             self.preview.close()
         self.preview = None
         self.menu = None
+
+    def on_shutdown(self):
+        self.window.set_visibility_changed_fn(None)
+        menus.remove_menu_items(self.window_items, "Window")
+        self.actions.deregister_action(self.ext_id, "toggle_growth")
+        self.stop_preview()
         self.window.destroy()

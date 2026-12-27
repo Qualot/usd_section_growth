@@ -13,6 +13,14 @@ growth_linear.py と growth_angular.py の三角形クリッピング、法線�
 2. samples/editable.usda を開いて /World/angular を選択すると、現在時刻の Section と比率が表示されます。比率は 26、60、96 フレームに Angular 35%、68%、100% のキーが入っています。Section は各フレームにキーがあります。
 3. 新しい静的 Mesh または親 Prim を1つ選択し、方式を選んで **Apply** を押します。方式を変える場合も Apply を押します。比率は angular モードでのみ形状に反映されます。
 
+### Window メニューから切り替える
+
+初回は **Window → Extensions** で growth.section を有効にします。次回の起動時もメニューを表示するには Autoload をオンにしてください。
+
+- **Window → ✓ Growth Section** をクリックすると、パネルを閉じ、プレビューの更新を停止して元の形状に戻します。パネルの × でも同じ動作です。属性やキーは残ります。
+- **Window → Growth Section** をもう一度クリックすると、パネルが開き、現在の時刻でプレビューが再開します。
+- メニューを残すため拡張自体はロードされたままです。完全に無効化する場合は Extensions を使います。
+
 ### Animation Curve Editor で補間を編集する
 
 1. USD Composer / Isaac Sim で Animation Curve Editor とそのランタイム（`omni.anim.curve.core`）を有効にしてから Growth Section を起動します。後から有効にした場合は Growth Section を再起動します。
@@ -31,7 +39,7 @@ growth_linear.py と growth_angular.py の三角形クリッピング、法線�
 4. キーのある時刻では [KEY] と表示されます。**Delete Key** はその行の現在時刻のキーを削除します。キーが1つ以上ある行ではスライダー操作で現在時刻に自動でキーを書き込みます。キーがない行ではデフォルト値を変更します。
 5. カーブを使わない場合、キーは現在の編集レイヤーに USD timeSamples として記録します。キーの編集には元のキーを含むレイヤーを選択し、編集後は保存してください。パネルのフレーム表示は USD timeCode です。
 
-属性は Float の growth:section と growth:angleWeight、Token の growth:mode です。Section は 0 で非表示、1 で全体を表示します。比率が未設定の場合は Angular 68% です。形状の変更は匿名のセッションサブレイヤーに限定します。拡張を無効化すると元形状に戻ります。設定を削除するには3属性を削除して Refresh を押します。外部からのモード変更、Prim の追加、元形状の変更後も Refresh を押します。
+属性は Float の growth:section と growth:angleWeight、Token の growth:mode です。Section は 0 で非表示、1 で全体を表示します。新規設定時と比率が未設定の場合は Angular 100%（Radial 0%） です。形状の変更は匿名のセッションサブレイヤーに限定します。拡張を無効化すると元形状に戻ります。設定を削除するには3属性を削除して Refresh を押します。外部からのモード変更、Prim の追加、元形状の変更後も Refresh を押します。
 
 | growth:mode | 配下の Mesh が共有する基準 |
 | --- | --- |
@@ -52,7 +60,7 @@ uv run check.py
 uv run render.py
 ```
 
-demo.py は両 USD を上書きします。check.py は全整数フレームと逆方向のシークでプレビューとベイクの表示・頂点・面を比較し、セッション解除後の元レイヤーを確認します。render.py はこのサンプル専用です。別のシーンのベイクには demo.py の Group(root, mode)、prepare()、draw(value, frame, weight=0.68) を複製したステージで使用してください。ベイクは形状を直接書き換えます。
+demo.py は両 USD を上書きします。check.py は全整数フレームと逆方向のシークでプレビューとベイクの表示・頂点・面を比較し、セッション解除後の元レイヤーを確認します。render.py はこのサンプル専用です。別のシーンのベイクには demo.py の Group(root, mode)、prepare()、draw(value, frame, weight=1.0) を複製したステージで使用してください。ベイクは形状を直接書き換えます。
 
 ## 制約
 

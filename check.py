@@ -41,7 +41,7 @@ ring(s, "/Test/M", 1, 2, 0, 1, (1, 1, 1))
 from pxr import Sdf
 
 root.CreateAttribute("growth:mode", Sdf.ValueTypeNames.Token).Set("angular")
-assert read_value(root, WEIGHT, 0) == 0.68
+assert read_value(root, WEIGHT, 0) == 1.0
 for name in (SECTION, WEIGHT):
     edit_value(root, name, 0.5, 0)
     edit_value(root, name, 0, 0, "key")

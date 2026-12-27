@@ -11,12 +11,38 @@ for module in ("ext", "kit", "timeline", "ui", "usd"):
     sys.modules["omni." + module] = getattr(omni, module)
 sys.modules["omni"] = omni
 sys.modules["omni.kit.app"] = omni.kit.app
+for module in ("actions", "menu"):
+    sys.modules["omni.kit." + module] = getattr(omni.kit, module)
+sys.modules["omni.kit.actions.core"] = omni.kit.actions.core
+sys.modules["omni.kit.menu.utils"] = omni.kit.menu.utils
 from growth_section.extension import Extension
 
 omni.ui.Label.side_effect = lambda *args, **kwargs: MagicMock()
 omni.ui.FloatSlider.side_effect = lambda **kwargs: MagicMock()
 ext = Extension()
+omni.ui.Window.return_value.visible = True
 ext.on_startup("test")
+menus = omni.kit.menu.utils
+actions = omni.kit.actions.core.get_action_registry()
+toggle = actions.register_action.call_args.args[2]
+checked = menus.MenuItemDescription.call_args.kwargs["ticked_fn"]
+changed = ext.window.set_visibility_changed_fn.call_args.args[0]
+menus.add_menu_items.assert_called_once_with(ext.window_items, "Window")
+assert checked() and ext.sub is not None
+preview = ext.preview = MagicMock()
+toggle()
+changed(ext.window.visible)
+assert not checked() and ext.sub is None and ext.preview is None
+preview.close.assert_called_once()
+toggle()
+changed(ext.window.visible)
+assert checked() and ext.sub is not None
+# The title-bar close button uses the same visibility callback.
+ext.window.visible = False
+changed(False)
+assert not checked() and ext.sub is None
+toggle()
+changed(True)
 stage = Usd.Stage.CreateInMemory()
 prim = UsdGeom.Xform.Define(stage, "/Root").GetPrim()
 ext.context.get_stage.return_value = stage
@@ -56,6 +82,8 @@ runtime.get_curves.return_value = channels
 execute = omni.kit.commands.execute
 execute.return_value = (True, None)
 ext.on_shutdown()
+menus.remove_menu_items.assert_called_once_with(ext.window_items, "Window")
+actions.deregister_action.assert_called_once_with("test", "toggle_growth")
 ext.on_startup("curve-test")
 for model in ext.models.values():
     model.get_value_as_float.return_value = 0.25
