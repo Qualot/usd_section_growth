@@ -1,0 +1,13 @@
+[package]
+version = "1.1.1"
+title = "Growth Section"
+description = "Preview normalized mesh growth on a selected prim."
+category = "Animation"
+
+[dependencies]
+"omni.usd" = {}
+"omni.ui" = {}
+"omni.timeline" = {}
+
+[[python.module]]
+name = "growth_section"
