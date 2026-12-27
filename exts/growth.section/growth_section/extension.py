@@ -10,6 +10,13 @@ from .core import MODES, Preview, Group, DEFAULTS, SECTION, read_value, edit_val
 class Extension(omni.ext.IExt):
     def on_startup(self, ext_id):
         self.preview = None
+        try:
+            from .curves import GrowthCurves
+        except ImportError:
+            self.curves = None
+        else:
+            self.curves = GrowthCurves()
+        self.read = self.curves.read if self.curves else read_value
         self.context = omni.usd.get_context()
         self.timeline = omni.timeline.get_timeline_interface()
         self.syncing = False
@@ -70,6 +77,10 @@ class Extension(omni.ext.IExt):
             ui.MenuItem(
                 "Delete Keyframe", triggered_fn=lambda: self.edit(name, "delete")
             )
+            ui.MenuItem(
+                "Copy USD Keys to Animation Curve",
+                triggered_fn=lambda: self.edit(name, "copy"),
+            )
         self.menu.show()
 
     def time(self):
@@ -103,7 +114,7 @@ class Extension(omni.ext.IExt):
             for name, model in self.models.items():
                 attr = p.GetAttribute(name) if p else None
                 if p and p.HasAttribute(SECTION):
-                    value = read_value(p, name, time)
+                    value = self.read(p, name, time)
                     if abs(model.get_value_as_float() - value) > 1e-7:
                         model.set_value(value)
                 w = model.get_value_as_float()
@@ -113,10 +124,8 @@ class Extension(omni.ext.IExt):
                     else f"Angular {w:.1%} / Radial {1 - w:.1%}  (angular mode)"
                 )
                 keyed = (
-                    attr
-                    and attr.GetNumTimeSamples()
-                    and attr.GetBracketingTimeSamples(time) == (time, time)
-                    and time in attr.GetTimeSamples()
+                    self.curves.keyed(attr, time) if self.curves
+                    else attr and time in attr.GetTimeSamples()
                 )
                 self.labels[name].text = title + ("  [KEY]" if keyed else "")
         finally:
@@ -132,16 +141,31 @@ class Extension(omni.ext.IExt):
                 return
             frame = self.time()
             value = self.models[name].get_value_as_float()
-            edit_value(p, name, value, frame, action)
             attr = p.GetAttribute(name)
-            if action == "key" and (
+            if action == "copy":
+                if not self.curves:
+                    raise ValueError("Enable Animation Curve and restart Growth Section")
+                if not attr or not attr.GetNumTimeSamples():
+                    raise ValueError("No USD keys to copy")
+                if self.curves.keys(attr):
+                    raise ValueError("An animation curve already exists")
+                self.curves.copy_samples(attr)
+            elif self.curves:
+                self.curves.edit(p, name, value, frame, action)
+            else:
+                edit_value(p, name, value, frame, action)
+            attr = p.GetAttribute(name)
+            keys = self.curves.keys(attr) if self.curves else []
+            if action == "key" and not keys and (
                 frame not in attr.GetTimeSamples()
                 or abs(attr.Get(frame) - value) > 1e-6
             ):
                 raise ValueError("Key not visible. Check the active edit layer.")
+            source = "Animation Curve" if keys else "USD"
+            count = len(keys) if keys else attr.GetNumTimeSamples()
             self.sync(frame)
             self.status.text = (
-                f"{name}  {action} @ {frame:g}  |  {attr.GetNumTimeSamples()} keys"
+                f"{name}  {action} @ {frame:g}  |  {count} keys ({source})"
             )
         except Exception as e:
             self.status.text = str(e)
@@ -188,7 +212,7 @@ class Extension(omni.ext.IExt):
                 self.preview = Preview(stage)
                 self.refresh()
             time = self.time()
-            self.preview.update(time)
+            self.preview.update(time, self.read)
             self.sync(time)
         except Exception as e:
             self.status.text = str(e)

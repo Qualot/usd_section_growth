@@ -13,15 +13,23 @@ growth_linear.py と growth_angular.py の三角形クリッピング、法線�
 2. samples/editable.usda を開いて /World/angular を選択すると、現在時刻の Section と比率が表示されます。比率は 26、60、96 フレームに Angular 35%、68%、100% のキーが入っています。Section は各フレームにキーがあります。
 3. 新しい静的 Mesh または親 Prim を1つ選択し、方式を選んで **Apply** を押します。方式を変える場合も Apply を押します。比率は angular モードでのみ形状に反映されます。
 
+### Animation Curve Editor で補間を編集する
+
+1. USD Composer / Isaac Sim で Animation Curve Editor とそのランタイム（`omni.anim.curve.core`）を有効にしてから Growth Section を起動します。後から有効にした場合は Growth Section を再起動します。
+2. Apply 済みの Prim を選択します。新規の行は **Set Key** でカーブを作成します。既存の USD timeSamples がある行は、ラベルかスライダーを右クリックして **Copy USD Keys to Animation Curve** を選びます。例えば samples/editable.usda の /World/angular では Angular / Radial 行の3キーで試せます。
+3. 同じ Prim を選択したまま [Animation Curve Editor](https://docs.omniverse.nvidia.com/extensions/latest/ext_animation_curves.html) を開き、成長量は `growth:section`、角度の比率は `growth:angleWeight` のキーと接線を編集します。Ctrl+F で全キーを表示できます。キー間の時刻で接線を変え、スライダーと形状の変化を確認します。表示と形状に使う値は 0〜1 に制限します。
+
+コピー操作では元の USD キーを明示的に削除しません。カーブにキーがある間はカーブを優先し、全キーを削除すると USD 属性の値に戻ります。既存カーブへの再コピーはできません。ランタイムがない環境では従来の USD キー編集を使用します。
+
 ### キーの編集
 
-v1.1.1 では **Growth Section ウィンドウ内** の Section の文字またはスライダーを右クリックして **Set Keyframe** / **Delete Keyframe** を選べます。Angular / Radial 行も同様です。標準 Property ウィンドウのメニューは変更しません。タイムラインを停止し、Apply 済みの Prim を選択してください。登録した時刻では [KEY] と表示され、操作後にパネル下部でキー数を確認できます。以下のボタンと同じ処理です。
+**Growth Section ウィンドウ内** の Section の文字またはスライダーを右クリックして **Set Keyframe** / **Delete Keyframe** を選べます。Angular / Radial 行も同様です。標準 Property ウィンドウのメニューは変更しません。タイムラインを停止し、Apply 済みの Prim を選択してください。登録した時刻では [KEY] と表示され、操作後にパネル下部でキー数を確認できます。以下のボタンと同じ処理です。
 
 1. タイムラインを停止し、開始フレームで Section を 0 にして、同じ行の **Set Key** を押します。
-2. 終了フレームで Section を 1 にして **Set Key** を押します。再生すると USD の補間で成長します。
+2. 終了フレームで Section を 1 にして **Set Key** を押します。再生するとカーブまたは USD の補間で成長します。
 3. Angular / Radial 行でも独立してキーを作成できます。Angular を 0〜1 で指定し Radial は 1 − Angular です。0 は半径のみ、1 は角度のみです。angular モードでは境界を分割するので 0 の場合も radial モードと三角形分割が異なる場合があります。
-4. キーのある時刻では [KEY] と表示されます。**Delete Key** はその行の現在時刻のキーを削除します。最後のキーを削除するとデフォルト値が有効になります。キーが1つ以上ある行ではスライダー操作で現在時刻に自動でキーを書き込みます。キーがない行ではデフォルト値を変更します。
-5. キーは現在の編集レイヤーに USD timeSamples として記録します。キーの編集には元のキーを含むレイヤーを選択し、編集後は保存してください。パネルのフレーム表示は USD timeCode です。
+4. キーのある時刻では [KEY] と表示されます。**Delete Key** はその行の現在時刻のキーを削除します。キーが1つ以上ある行ではスライダー操作で現在時刻に自動でキーを書き込みます。キーがない行ではデフォルト値を変更します。
+5. カーブを使わない場合、キーは現在の編集レイヤーに USD timeSamples として記録します。キーの編集には元のキーを含むレイヤーを選択し、編集後は保存してください。パネルのフレーム表示は USD timeCode です。
 
 属性は Float の growth:section と growth:angleWeight、Token の growth:mode です。Section は 0 で非表示、1 で全体を表示します。比率が未設定の場合は Angular 68% です。形状の変更は匿名のセッションサブレイヤーに限定します。拡張を無効化すると元形状に戻ります。設定を削除するには3属性を削除して Refresh を押します。外部からのモード変更、Prim の追加、元形状の変更後も Refresh を押します。
 

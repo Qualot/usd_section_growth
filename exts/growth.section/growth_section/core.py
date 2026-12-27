@@ -289,15 +289,15 @@ class Preview:
             mode = p.GetAttribute("growth:mode").Get() or "linear"
             self.groups[path] = Group(p, mode)
 
-    def update(self, time):
+    def update(self, time, read=read_value):
         for path, g in self.groups.items():
             p = self.stage.GetPrimAtPath(path)
             if not p or not p.HasAttribute("growth:section"):
                 self.refresh()
                 return
-            x = read_value(p, SECTION, time)
+            x = read(p, SECTION, time)
             weight = (
-                read_value(p, WEIGHT, time) if g.mode == "angular" else ANGLE_WEIGHT
+                read(p, WEIGHT, time) if g.mode == "angular" else ANGLE_WEIGHT
             )
             if self.last.get(path) == (x, weight):
                 continue
